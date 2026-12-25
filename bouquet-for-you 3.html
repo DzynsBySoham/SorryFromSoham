@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For you</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#1a0913;color:#fffaf6;font:400 1.13rem/1.75 Lora,Georgia,serif}
+body.shut{overflow:hidden;height:100vh}
+#bg{position:fixed;inset:0;background:radial-gradient(circle at 50% 28%,#6b2b47,#1a0913 65%)}
+canvas{position:fixed;left:0;top:0;width:100%;height:58vh}
+main{position:relative}
+section{min-height:100vh;display:flex;align-items:flex-end;padding:0 14px max(18px,env(safe-area-inset-bottom))}
+.card{width:100%;max-width:31rem;margin:auto auto 0;background:#12050df2;border:1px solid #e9bf8a66;border-radius:18px;padding:22px}
+.card p+p{margin-top:12px}
+h2{font:italic 500 1.65rem/1.3 Lora,Georgia,serif;color:#ffd3c9;margin-bottom:12px}
+#cover{position:fixed;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:24px;background:#1a0913;transition:opacity 1s,visibility 1s}
+body:not(.shut) #cover{opacity:0;visibility:hidden}
+#open{font:italic 500 1.5rem Lora,Georgia,serif;color:#3d1025;background:#f8e7df;border:0;border-radius:8px;padding:48px 36px;width:min(84vw,360px);cursor:pointer;box-shadow:0 25px 60px #000a}
+#open:focus-visible{outline:3px solid #e9bf8a;outline-offset:4px}
+@media(min-width:850px){canvas{left:44%;width:56%;height:100vh}section{align-items:center;padding-left:6vw}.card{margin:0;max-width:34vw}}
+#treat{display:block;width:100%;margin-top:16px;padding:12px;font:italic 500 1.1rem Lora,Georgia,serif;color:#3d1025;background:#ffc6d3;border:0;border-radius:40px;cursor:pointer}
+.fall{position:fixed;top:-40px;z-index:2;pointer-events:none;animation:fall linear forwards}
+.petal{width:18px;height:22px;border-radius:80% 10% 70% 30%;background:linear-gradient(140deg,#ff9db2,#b3132f)}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+</style>
+</head>
+<body class="shut">
+<div id="bg"></div>
+<canvas id="c" aria-label="A bouquet of roses and lilies"></canvas>
+<div id="cover"><button id="open"></button><p>Read it whenever you’re ready.</p></div>
+<main>
+<section><div class="card"><h2>Before you read</h2><p>I’m not sending these flowers to make you smile and forget. You don’t have to forget anything.</p><p>I’m sending them because you deserved gentleness from me, and I gave you the opposite.</p></div></section>
+<section><div class="card"><h2>What I did</h2><p>I took something tender about your life and turned it into a weapon.</p><p>You had let me close enough to know where it would hurt. That makes it worse, and I know it.</p></div></section>
+<section><div class="card"><h2>No excuses</h2><p>I could tell you I was angry. But anger explains the noise, not the choice. I chose those words.</p><p>They describe how badly I behaved. They are not a measure of your worth.</p></div></section>
+<section><div class="card"><h2>The days after</h2><p>You needed care, and I let days pass without giving enough of it.</p><p>If that silence felt like I meant what I said, or like you didn’t matter, I’m deeply sorry.</p></div></section>
+<section><div class="card"><h2>What you are to me</h2><p id="memory">Knowing you is not a favour I do for you. It is one of the good things in my life.</p><p>I don’t want to be someone you have to protect yourself from. I want to be someone you feel safe with.</p></div></section>
+<section><div class="card"><h2>What I’ll do differently</h2><p>When I’m angry, I’ll stop and say I need a minute, instead of saying something to wound you.</p><p>When you tell me how this felt, I’ll listen to the end without correcting or defending.</p></div></section>
+<section><div class="card"><h2>I’m sorry</h2><p>Not because things are awkward between us. Because you were hurt, and I’m the one who hurt you.</p><p>Take your time. Forgiveness is yours to give or not. I’ll keep doing better either way.</p><p id="sign"></p><button id="treat">See this cute lil surprise, my cute lil Sonu 🎀</button><p id="yay" aria-live="polite"></p></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// EDIT THESE
+const HER = "Sonu";     // her nickname
+const YOU = "";     // your name
+const MEMORY = "";  // one real moment with her that you treasure
+
+const $ = id => document.getElementById(id);
+$("open").textContent = "For " + (HER || "you") + " — open";
+if (MEMORY) $("memory").textContent = MEMORY;
+$("sign").textContent = YOU ? "Yours, " + YOU : "";
+let opened = 0;
+scrollTo(0,0);
+$("open").onclick = () => { document.body.classList.remove("shut"); opened = performance.now(); };
+
+(function(){
+if(!window.THREE) return;
+const T = THREE, cv = $("c");
+const renderer = new T.WebGLRenderer({canvas:cv, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1, 2));
+renderer.outputEncoding = T.sRGBEncoding;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(34,1,.1,60);
+scene.add(new T.HemisphereLight(0xfff1ea, 0x5a2030, .72));
+const sun = new T.DirectionalLight(0xffedd8, .85);
+sun.position.set(-3,6,6); sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048); sun.shadow.bias = -.0005; sun.shadow.normalBias = .06;
+Object.assign(sun.shadow.camera, {left:-4,right:4,top:4,bottom:-4});
+scene.add(sun);
+const rim = new T.DirectionalLight(0xff8fb0, .45); rim.position.set(5,2,-3); scene.add(rim);
+
+const col = h => new T.Color(h).convertSRGBToLinear();
+const mat = new T.MeshStandardMaterial({vertexColors:true, side:T.DoubleSide, roughness:.55, emissive:0x080102});
+// fine veins and grain so petals read as petals, not plastic
+const tc = document.createElement("canvas"); tc.width = tc.height = 512;
+const x = tc.getContext("2d"); x.fillStyle = "#f4f4f4"; x.fillRect(0,0,512,512);
+for(let i=0;i<90;i++){
+  const end = Math.random()*512;
+  x.strokeStyle = i%2 ? "rgba(255,255,255,.55)" : "rgba(120,90,100,.13)"; x.lineWidth = .6+Math.random()*1.6;
+  x.beginPath(); x.moveTo(256,512); x.quadraticCurveTo(256+(end-256)*.3, 300, end, 0); x.stroke();
+}
+for(let i=0;i<9000;i++){ x.fillStyle = Math.random()<.5 ? "rgba(255,255,255,.35)" : "rgba(100,70,80,.08)"; x.fillRect(Math.random()*512, Math.random()*512, 2, 2); }
+const grain = new T.CanvasTexture(tc);
+grain.anisotropy = renderer.capabilities.getMaxAnisotropy();
+mat.map = grain; mat.bumpMap = grain; mat.bumpScale = .012; mat.roughness = .68;
+const plain = (h,r=.7) => new T.MeshStandardMaterial({color:col(h), roughness:r, side:T.DoubleSide});
+
+function petalGeo(len, wid, cup, curl, base, tip, kind){
+  const geo = new T.PlaneGeometry(1,1,12,14), pos = geo.attributes.position, colors = [];
+  const a = col(base), b = col(tip), mark = col(kind==="lily" ? "#b8325f" : "#9bbd6a");
+  for(let i=0;i<pos.count;i++){
+    const u = pos.getX(i)*2, v = pos.getY(i)+.5;
+    let w = kind==="rose" ? Math.sin(Math.pow(v,.7)*Math.PI*.62)/1 : Math.sin(Math.PI*Math.pow(v,.75));
+    w = Math.max(w, .08);
+    const notch = kind==="rose" ? -.06*len*Math.pow(v,6)*(u*u*2 - .6) : 0;
+    const vein = kind==="rose" ? .006*Math.sin(u*14)*v : .03*wid*Math.exp(-u*u*25);
+    pos.setXYZ(i, u*wid*.5*w, v*len + notch, -cup*u*u*wid*w*.5 + curl*len*Math.pow(v,3) + vein);
+    const c = a.clone().lerp(b, Math.pow(v,.8));
+    if(kind==="lily"){
+      c.lerp(mark, Math.exp(-u*u*14)*(1-v)*.8);
+      if(v<.55 && Math.abs(u)<.65 && Math.sin(i*12.9)>.72) c.lerp(mark,.9);
+    }
+    if(kind==="leaf") c.lerp(mark, Math.exp(-u*u*60)*.7);
+    colors.push(c.r,c.g,c.b);
+  }
+  geo.setAttribute("color", new T.Float32BufferAttribute(colors,3));
+  geo.computeVertexNormals();
+  return geo;
+}
+function mesh(geo, m=mat){ const o = new T.Mesh(geo,m); o.castShadow = true; o.receiveShadow = m !== mat; return o; }
+const moving = [];
+function addPetal(head, geo, angle, r, tilt){
+  const pivot = new T.Group(); pivot.rotation.y = angle;
+  const p = mesh(geo); p.position.z = r; pivot.add(p); head.add(pivot);
+  moving.push({p, tilt});
+}
+
+const shades = [["#5c0716","#c51f3a"],["#a9385c","#f59ab0"],["#e7a08f","#fff0e6"]];
+const roseGeos = shades.map(([a,b]) => Array.from({length:30},(_,i) => {
+  const k = i/29;
+  const g = petalGeo(.34+.28*k, .34+.36*k, .9-.45*k, k*k*.24, a, b, "rose"), c = g.attributes.color;
+  for(let j=0;j<c.count;j++){ const f = .78+.22*Math.min(1,k*1.4); c.setXYZ(j, c.getX(j)*(.5+.5*f), c.getY(j)*f, c.getZ(j)*f); }
+  return g;
+}));
+function rose(s){
+  const h = new T.Group();
+  roseGeos[s].forEach((g,i) => { const k = i/29; addPetal(h, g, i*2.39996, .015+.1*k, -.22+1.35*Math.pow(k,1.7)); });
+  return h;
+}
+const lilyIn = petalGeo(1,.46,.5,.3,"#fbe9c4","#fffdf9","lily");
+const lilyOut = petalGeo(.98,.32,.5,.36,"#f4e3bd","#fff6f4","lily");
+const green = plain("#8fa34a"), pollen = plain("#8a3b12",.95), stemMat = plain("#35562a");
+function tube(pts, r, m){ return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 20, r, 6), m); }
+const V = (x,y,z) => new T.Vector3(x,y,z);
+function lily(){
+  const h = new T.Group();
+  for(let i=0;i<6;i++) addPetal(h, i%2 ? lilyOut : lilyIn, i*Math.PI/3, .05, .8 + (i%2)*.1);
+  for(let i=0;i<6;i++){
+    const a = i*Math.PI/3+.5, end = V(Math.sin(a)*.27, .72, Math.cos(a)*.27);
+    h.add(tube([V(0,0,0), V(end.x*.3,.4,end.z*.3), end], .009, green));
+    const tipm = mesh(new T.SphereGeometry(.03,8,8), pollen);
+    tipm.scale.set(2.2,1,1); tipm.position.copy(end); tipm.rotation.y = a; h.add(tipm);
+  }
+  return h;
+}
+
+const bunch = new T.Group(); scene.add(bunch);
+const N = 19, up = V(0,1,0), center = V(0,-.9,0), tie = V(0,-2,0);
+const leafGeo = petalGeo(1.15,.52,.5,.2,"#16321a","#4f7a3a","leaf");
+let r = 0;
+for(let i=0;i<N;i++){
+  const th = Math.acos(1 - (i+.3)/N*.7), ph = i*2.39996;
+  const d = V(Math.sin(th)*Math.cos(ph), Math.cos(th), Math.sin(th)*Math.sin(ph));
+  const isLily = i%3===2;
+  const head = isLily ? lily() : rose(r++ % 3);
+  head.position.copy(center).addScaledVector(d, isLily ? 2.25 : 2.05);
+  head.quaternion.setFromUnitVectors(up, d);
+  head.scale.setScalar(isLily ? .78 : .84);
+  bunch.add(head);
+  bunch.add(tube([head.position.clone(), center.clone().addScaledVector(d,.7), tie, V(-d.x*.4,-2.9,-d.z*.4)], .028, stemMat));
+}
+for(let i=0;i<34;i++){
+  const th = .35 + (i%5)*.19, ph = i*2.39996+1;
+  const d = V(Math.sin(th)*Math.cos(ph), Math.cos(th), Math.sin(th)*Math.sin(ph));
+  const l = mesh(leafGeo);
+  l.position.copy(center).addScaledVector(d,.95); l.quaternion.setFromUnitVectors(up,d); l.rotateY(i);
+  bunch.add(l);
+}
+const dot = new T.SphereGeometry(.028,6,6), white = plain("#fffaf0");
+const rnd = n => { const x = Math.sin(n*91.7)*43758.5; return x - Math.floor(x); };
+for(let c=0;c<34;c++){
+  const th = .25 + rnd(c)*1.1, ph = c*2.39996+.4, rad = 2 + rnd(c+50)*.45;
+  for(let j=0;j<9;j++){
+    const m = new T.Mesh(dot, white), n = c*9+j;
+    m.position.set(Math.sin(th)*Math.cos(ph)*rad + (rnd(n+1)-.5)*.3, Math.cos(th)*rad - .9 + (rnd(n+2)-.5)*.3, Math.sin(th)*Math.sin(ph)*rad + (rnd(n+3)-.5)*.3);
+    m.scale.setScalar(.5 + rnd(n+4)*.7); bunch.add(m);
+  }
+}
+const paper = new T.CylinderGeometry(1.45,.3,1.9,48,8,true), pp = paper.attributes.position;
+for(let i=0;i<pp.count;i++){
+  const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), a = Math.atan2(z,x), k = (y+.95)/1.9;
+  const f = 1 + .07*Math.sin(a*11)*k;
+  pp.setXYZ(i, x*f, y + Math.sin(a*5)*.22*k*k, z*f);
+}
+paper.computeVertexNormals();
+const wrap = mesh(paper, plain("#e8cdb8",.9)); wrap.position.y = -1.55; bunch.add(wrap);
+const silk = plain("#b0284e",.35);
+const band = mesh(new T.TorusGeometry(.47,.08,10,48), silk); band.rotation.x = Math.PI/2; band.position.y = -2.15; bunch.add(band);
+[-1,1].forEach(s => bunch.add(tube([V(0,-2.15,.52), V(s*.5,-1.9,.8), V(s*.55,-2.3,.75), V(0,-2.15,.54), V(s*.35,-2.9,.65)], .05, silk)));
+
+const loose = petalGeo(.2,.17,.6,.15,"#a9385c","#f7b3c1","rose");
+const drift = Array.from({length:22},(_,i) => { const m = new T.Mesh(loose, mat); scene.add(m); return m; });
+let mx = 0, last = "";
+addEventListener("pointermove", e => mx = e.clientX/innerWidth - .5);
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+(function frame(t){
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if(last !== w+"x"+h){
+    last = w+"x"+h; renderer.setSize(w,h,false); cam.aspect = w/h;
+    const dist = Math.max(9.2, 7.9/cam.aspect);
+    cam.position.set(0, dist*.2, dist); cam.lookAt(0,-.55,0); cam.updateProjectionMatrix();
+  }
+  const o = calm ? 1 : opened ? Math.min(1,(performance.now()-opened)/4500) : 0;
+  const e = 1 - Math.pow(1-o,3);
+  moving.forEach(m => m.p.rotation.x = m.tilt*(.2+.8*e));
+  bunch.rotation.set(.22, (calm ? 0 : Math.sin((t||0)/5000)*.35) + mx*.7 + scrollY/innerHeight*.12, 0);
+  drift.forEach((m,i) => {
+    const s = calm ? 0 : (t||0)/1000, y = 3 - ((i*.61 + s*(.012+i%3*.004))%1)*6;
+    m.position.set(Math.sin(i*2.4)*(1.8+i%4*.5) + Math.sin(s*.5+i)*.25, y, Math.cos(i*1.7)*1.5);
+    m.rotation.set(s*.4+i, s*.3+i*2, i);
+  });
+  renderer.render(scene,cam);
+  requestAnimationFrame(frame);
+})();
+})();
+</script>
+<script>
+document.getElementById("treat").onclick = () => {
+  document.getElementById("yay").textContent = "All these petals and hearts are for you, Sonu. 💗";
+  for(let i=0;i<110;i++){
+    const e = document.createElement("span"), heart = i%3===0;
+    e.className = "fall" + (heart ? "" : " petal");
+    if(heart) e.textContent = ["💗","💕","❤️","🩷"][i%4];
+    e.style.left = Math.random()*100 + "vw";
+    e.style.fontSize = 16 + Math.random()*20 + "px";
+    e.style.animationDuration = 3.5 + Math.random()*3 + "s";
+    e.style.animationDelay = Math.random()*3 + "s";
+    e.style.setProperty("--x", Math.random()*120-60 + "px");
+    e.style.setProperty("--r", Math.random()*720-360 + "deg");
+    e.onanimationend = () => e.remove();
+    document.body.append(e);
+  }
+};
+</script>
+</body>
+</html>
